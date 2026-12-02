@@ -43,7 +43,8 @@ function limiter() {
   };
 }
 function sameSecret(a, b) {
-  return crypto.createHash("sha256").update(String(a || "")).digest().equals(
+  return crypto.timingSafeEqual(
+    crypto.createHash("sha256").update(String(a || "")).digest(),
     crypto.createHash("sha256").update(String(b || "")).digest()
   );
 }
@@ -82,7 +83,7 @@ function registrationPage(error) {
     '<div class="field"><label for="ai_experience">AI အသုံးပြုမှု အတွေ့အကြုံ *</label><select id="ai_experience" name="ai_experience" required><option value="">ရွေးချယ်ပါ</option><option value="Beginner">မသုံးဖူးသေးပါ</option><option value="Basic">အခြေခံအသုံးပြုဖူးပါသည်</option><option value="Regular">ပုံမှန်အသုံးပြုပါသည်</option><option value="Advanced">အဆင့်မြင့်အသုံးပြုပါသည်</option></select></div>' +
     '<div class="field"><label for="ai_tools">အသုံးပြုဖူးသည့် AI Tools (ရှိပါက)</label><input id="ai_tools" name="ai_tools" maxlength="500" placeholder="ဥပမာ - ChatGPT, Gemini, Copilot"></div>' +
     '<div class="field full"><label for="learning_goal">ဒီသင်တန်းမှ ဘာတွေသင်ယူလိုပါသလဲ။ *</label><textarea id="learning_goal" name="learning_goal" required maxlength="1200"></textarea></div>' +
-    '<div class="field full"><label>စာရင်းပေးသွင်းမှု အမျိုးအစား *</label><div class="choices"><div class="choice"><label><input type="radio" name="registration_type" value="early_bird" required> Early Bird — 25,000 MMK</label></div><div class="choice"><label><input type="radio" name="registration_type" value="standard"> Standard — 35,000 MMK</label></div><div class="choice"><label><input type="radio" name="registration_type" value="group"> Group (5+) — 30,000 MMK / person</label></div><div class="choice"><label><input type="radio" name="registration_type" value="scholarship"> Youth Scholarship — Free (လျှောက်ထားရန်)</label></div></div><p class="hint">Group Registration အတွက် အဖွဲ့အမည်နှင့် အဖွဲ့ဝင်ဦးရေကို ဖြည့်ပါ။ Scholarship သည် လျှောက်ထားခြင်းသာဖြစ်ပြီး အတည်ပြုချက်ကို သီးခြားပေးပါမည်။</p></div>' +
+    '<div class="field full"><label>စာရင်းပေးသွင်းမှု အမျိုးအစား *</label><div class="choices"><div class="choice"><label><input type="radio" name="registration_type" value="early_bird" required> Early Bird — 25,000 MMK</label></div><div class="choice"><label><input type="radio" name="registration_type" value="standard"> Standard — 35,000 MMK</label></div><div class="choice"><label><input type="radio" name="registration_type" value="group"> Group (5+) — 30,000 MMK / person</label></div><div class="choice"><label><input type="radio" name="registration_type" value="scholarship"> Youth Scholarship — Free (လျှောက်ထားရန်)</label></div></div><p class="hint">Group Registration အတွက် အဖွဲ့အမည်နှင့် အဖွဲ့ဝင်ဦးရေကို ဖြည့်ပါ။ Group အဖွဲ့ဝင်တစ်ဦးချင်းစီက Form တစ်စောင်စီ ပေးပို့ရပါမည်။ Scholarship သည် လျှောက်ထားခြင်းသာဖြစ်ပြီး အတည်ပြုချက်ကို သီးခြားပေးပါမည်။</p></div>' +
     '<div class="field"><label for="group_name">Group အမည် (Group Registration အတွက်)</label><input id="group_name" name="group_name" maxlength="160"></div><div class="field"><label for="group_size">Group အဖွဲ့ဝင်ဦးရေ</label><input id="group_size" name="group_size" type="number" min="5" max="25" value="5"></div>' +
     '<div class="field full"><label style="display:flex;gap:10px;align-items:flex-start;font-weight:500"><input type="checkbox" name="consent_privacy" value="yes" required style="width:auto;margin-top:6px"> ကျွန်ုပ်၏ အချက်အလက်များကို သင်တန်းစာရင်း၊ ဆက်သွယ်ရေးနှင့် သင်တန်းစီမံခန့်ခွဲမှုအတွက်သာ အသုံးပြုရန် သဘောတူပါသည်။ *</label></div></div>' +
     '<div class="notice">Password၊ ဘဏ်အကောင့်အချက်အလက်၊ မှတ်ပုံတင်နံပါတ် သို့မဟုတ် အခြားအရေးကြီးသော ကိုယ်ရေးအချက်အလက်များကို ဤ Form တွင် မထည့်ပါနှင့်။</div><button class="btn" type="submit">Registration Submit လုပ်မည်</button></form></section>';
@@ -145,10 +146,17 @@ function installCourseRegistrationRoutes(app) {
         await client.query("ROLLBACK");
         return res.status(409).type("html").send(registrationPage("ဤ Email ဖြင့် စာရင်းပေးသွင်းထားပြီးဖြစ်ပါသည်။ အကူအညီလိုပါက SoeK Hub ကို ဆက်သွယ်ပါ။"));
       }
-      const count = await client.query("SELECT COUNT(*)::int AS n FROM course_registrations WHERE cohort=$1 AND registration_status <> 'Cancelled'", [COHORT]);
+      const count = await client.query("SELECT COUNT(*)::int AS n FROM course_registrations WHERE cohort=$1 AND registration_status NOT IN ('Cancelled','Scholarship Rejected')", [COHORT]);
       if (count.rows[0].n >= CAPACITY) {
         await client.query("ROLLBACK");
         return res.status(409).type("html").send(registrationPage("သင်တန်းသား ၂၅ ဦး ပြည့်သွားပါပြီ။ Waiting List အတွက် SoeK Hub ကို ဆက်သွယ်ပါ။"));
+      }
+      if (type === "scholarship") {
+        const scholarship = await client.query("SELECT COUNT(*)::int AS n FROM course_registrations WHERE cohort=$1 AND registration_type='scholarship' AND registration_status NOT IN ('Cancelled','Scholarship Rejected')", [COHORT]);
+        if (scholarship.rows[0].n >= 2) {
+          await client.query("ROLLBACK");
+          return res.status(409).type("html").send(registrationPage("Scholarship လျှောက်ထားမှု ၂ နေရာ ပြည့်သွားပါပြီ။"));
+        }
       }
       const fee = FEES[type];
       if (type === "early_bird") {
