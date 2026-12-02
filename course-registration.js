@@ -147,7 +147,7 @@ function installCourseRegistrationRoutes(app) {
         return res.status(409).type("html").send(registrationPage("ဤ Email ဖြင့် စာရင်းပေးသွင်းထားပြီးဖြစ်ပါသည်။ အကူအညီလိုပါက SoeK Hub ကို ဆက်သွယ်ပါ။"));
       }
       const count = await client.query("SELECT COALESCE(SUM(CASE WHEN registration_type='group' THEN group_size ELSE 1 END),0)::int AS n FROM course_registrations WHERE cohort=$1 AND registration_status NOT IN ('Cancelled','Scholarship Rejected')", [COHORT]);
-      if (count.rows[0].n >= CAPACITY) {
+      if (count.rows[0].n + (type === "group" ? groupSize : 1) > CAPACITY) {
         await client.query("ROLLBACK");
         return res.status(409).type("html").send(registrationPage("သင်တန်းသား ၂၅ ဦး ပြည့်သွားပါပြီ။ Waiting List အတွက် SoeK Hub ကို ဆက်သွယ်ပါ။"));
       }
