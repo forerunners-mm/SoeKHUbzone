@@ -1,5 +1,6 @@
 const express = require("express");
 const { installBookingRoutes } = require("./booking-system");
+const { installCourseRegistrationRoutes } = require("./course-registration");
 const { installAiAssistantRoutes } = require("./ai-assistant");
 const { enhanceHomepage } = require("./site-enhancements");
 
@@ -166,6 +167,7 @@ function respondHtml(res, status, html) {
   return res.status(status).type("html").send(html);
 }
 installBookingRoutes(app, { page, labels, preferredLanguage, respondHtml, escapeHtml, allowedServices });
+installCourseRegistrationRoutes(app);
 installAiAssistantRoutes(app);
 
 app.get("/health", (req, res) => res.json({ status: "ok" }));
