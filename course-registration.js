@@ -96,7 +96,7 @@ function successPage(code, type, fee) {
   return page("Registration Received", '<section class="panel"><span class="eyebrow">Registration Received</span><h1>စာရင်းပေးသွင်းမှု လက်ခံရရှိပါပြီ။</h1><p>ကျေးဇူးတင်ပါတယ်။ SoeK Hub Cohort 01 အတွက် သင့်စာရင်းကို လက်ခံရရှိထားပါတယ်။</p><div class="notice"><strong>Registration ID: ' + esc(code) + '</strong><br>' + message + '</div><p>သင်တန်းရက်များ: 17, 19, 21, 24, 26, 28 January 2027<br>အချိန်: ည 7:00–9:00 (Myanmar Time)<br>Zoom Live Only · Recording မပေးပါ</p><p><a href="/courses/ai-digital-safety">Course Information သို့ ပြန်သွားရန်</a></p></section>');
 }
 function adminPage(rows) {
-  const body = '<section class="panel"><span class="eyebrow">Private Admin</span><h1>Course Registration Management</h1><p>နောက်ဆုံးစာရင်းပေးသွင်းမှုများ။ ဤစာမျက်နှာကို Admin အတွက်သာ အသုံးပြုပါ။</p><div class="table-wrap"><table><thead><tr><th>ID</th><th>Name</th><th>Phone</th><th>Email</th><th>Type</th><th>Fee</th><th>Payment</th><th>Status</th><th>Update</th></tr></thead><tbody>' +
+  const body = '<section class="panel"><span class="eyebrow">Private Admin</span><h1>Course Registration Management</h1><p>နောက်ဆုံးစာရင်းပေးသွင်းမှုများ။ ဤစာမျက်နှာကို Admin အတွက်သာ အသုံးပြုပါ။</p><div class="table-wrap"><table><thead><tr><th>ID</th><th>Name</th><th>Phone</th><th>Email</th><th>Type</th><th>Group</th><th>Size</th><th>Occupation</th><th>Organization</th><th>AI Level</th><th>Learning Goal</th><th>Fee</th><th>Payment</th><th>Status</th><th>Update</th></tr></thead><tbody>' +
     rows.map(function(r) {
       return '<tr><td>' + esc(r.registration_code) + '</td><td>' + esc(r.full_name) + '</td><td>' + esc(r.phone) + '</td><td>' + esc(r.email) + '</td><td>' + esc(r.registration_type) + '</td><td>' + Number(r.fee_amount).toLocaleString("en-US") + '</td><td>' + esc(r.payment_status) + '</td><td>' + esc(r.registration_status) + '</td><td><form class="admin-form" method="post" action="/course-admin/status"><input type="hidden" name="id" value="' + Number(r.id) + '"><select name="status">' + STATUSES.map(function(s) { return '<option value="' + esc(s) + '"' + (s === r.registration_status ? " selected" : "") + '>' + esc(s) + '</option>'; }).join("") + '</select><button class="btn" type="submit">Save</button></form></td></tr>';
     }).join("") + '</tbody></table></div><p class="small">စုစုပေါင်းပြသထားသော စာရင်း: ' + rows.length + '</p></section>';
@@ -190,7 +190,7 @@ function installCourseRegistrationRoutes(app) {
   app.get("/course-admin", adminAuth, async function(req, res) {
     try {
       const p = await db();
-      const result = await p.query("SELECT id,registration_code,full_name,email,phone,registration_type,fee_amount,payment_status,registration_status FROM course_registrations WHERE cohort=$1 ORDER BY created_at DESC LIMIT 200", [COHORT]);
+      const result = await p.query("SELECT id,registration_code,full_name,email,phone,registration_type,group_name,group_size,occupation,organization,ai_experience,learning_goal,fee_amount,payment_status,registration_status FROM course_registrations WHERE cohort=$1 ORDER BY created_at DESC LIMIT 200", [COHORT]);
       return res.set("Cache-Control", "no-store").set("X-Robots-Tag", "noindex, nofollow").type("html").send(adminPage(result.rows));
     } catch (error) {
       console.error("Course admin load failed:", error.code || error.name);
